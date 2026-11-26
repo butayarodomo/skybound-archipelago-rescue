@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SKYBOUND: Archipelago Rescue</title>
+<link rel="stylesheet" href="./styles.css"/>
+</head>
+<body>
+<canvas id="game-canvas" aria-label="Skybound 3D Flight Viewport"></canvas>
+<div id="hud" class="hud hidden" aria-live="polite">
+<div class="hud-panel hud-top-left">
+<div class="hud-row hud-header-line"><span id="hud-mode-badge" class="badge badge-cyan">RESCUE</span><span id="hud-timer" class="mono hud-timer">00:00</span><span id="hud-score" class="mono hud-score">0 PTS</span></div>
+<div id="hud-objective" class="hud-objective">Climb Out</div>
+<div class="hud-subrow mono"><span>PROG <strong id="hud-progress">0/5</strong></span><span>BRG <strong id="hud-wp-brg">000°</strong></span><span>DIST <strong id="hud-wp-dist">0.0 km</strong></span></div>
+</div>
+<div class="hud-panel hud-top-center">
+<div class="compass-wrap">
+<svg id="compass-svg" class="compass-svg" viewBox="0 0 280 42" width="280" height="42">
+<defs><clipPath id="compass-clip"><rect x="4" y="2" width="272" height="38" rx="4"/></clipPath></defs>
+<g id="compass-tape" clip-path="url(#compass-clip)"></g>
+<polygon points="140,38 135,42 145,42" fill="#38bdf8"/>
+</svg>
+<div class="compass-readout mono">HDG <span id="hud-hdg">000°</span></div>
+</div>
+</div>
+<div class="hud-panel hud-top-right">
+<div class="hud-row">
+<button id="hud-cam-btn" class="hud-pill-btn mono" type="button" title="Toggle Camera (C)">CAM <span id="hud-cam-mode">CHASE</span></button>
+<button id="hud-mute-btn" class="hud-pill-btn mono" type="button" title="Toggle Mute (M)"><span id="hud-mute-label">SND ON</span></button>
+</div>
+<div class="hud-sys-grid mono">
+<div class="sys-item"><span class="lbl">GEAR</span><span id="hud-gear" class="val status-ok">DOWN</span></div>
+<div class="sys-item"><span class="lbl">ENG</span><span id="hud-eng" class="val status-ok">RUN</span></div>
+<div class="sys-item"><span class="lbl">RPM</span><span id="hud-rpm" class="val">78%</span></div>
+<div class="sys-item"><span class="lbl">FUEL</span><span id="hud-fuel" class="val">100%</span></div>
+</div>
+</div>
+<div id="hud-alerts" class="hud-alerts">
+<div id="alert-stall" class="alert-chip alert-danger hidden">STALL WARNING</div>
+<div id="alert-terrain" class="alert-chip alert-warn hidden">PULL UP · TERRAIN</div>
+<div id="alert-gear" class="alert-chip alert-amber hidden">CHECK GEAR</div>
+<div id="hud-toast" class="alert-chip alert-info hidden"></div>
+</div>
+<div class="hud-panel hud-bottom-left">
+<div class="pfd-cluster">
+<svg id="adi-svg" class="adi-svg" viewBox="0 0 120 120" width="110" height="110" aria-label="Artificial Horizon">
+<defs>
+<clipPath id="adi-clip"><circle cx="60" cy="60" r="54"/></clipPath>
+<linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.88"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.65"/></linearGradient>
+<linearGradient id="gnd-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#92400e" stop-opacity="0.82"/><stop offset="100%" stop-color="#451a03" stop-opacity="0.92"/></linearGradient>
+</defs>
+<g clip-path="url(#adi-clip)"><g id="adi-horizon">
+<rect x="-120" y="-200" width="360" height="260" fill="url(#sky-grad)"/><rect x="-120" y="60" width="360" height="260" fill="url(#gnd-grad)"/>
+<line x1="-120" y1="60" x2="240" y2="60" stroke="#f8fafc" stroke-width="1.6"/>
+<g stroke="#f8fafc" stroke-width="1.2" opacity="0.85"><line x1="42" y1="42" x2="78" y2="42"/><line x1="34" y1="24" x2="86" y2="24"/><line x1="42" y1="78" x2="78" y2="78"/><line x1="34" y1="96" x2="86" y2="96"/></g>
+</g></g>
+<g stroke="#cbd5e1" stroke-width="1.2" opacity="0.75"><line x1="60" y1="4" x2="60" y2="10"/><line x1="32" y1="12" x2="35" y2="17"/><line x1="88" y1="12" x2="85" y2="17"/><line x1="12" y1="32" x2="17" y2="35"/><line x1="108" y1="32" x2="103" y2="35"/></g>
+<path d="M36,60 L50,60 L54,64 M84,60 L70,60 L66,64" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="60" cy="60" r="2.2" fill="#fbbf24"/><circle cx="60" cy="60" r="54" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="1.5"/>
+</svg>
+<div class="telem-stack mono">
+<div class="telem-box"><span class="lbl">SPD</span><strong id="hud-spd-kts" class="telem-big">0</strong><span class="unit">KT · <span id="hud-spd-ms">0</span> m/s</span></div>
+<div class="telem-box"><span class="lbl">ALT</span><strong id="hud-alt-m" class="telem-big">0</strong><span class="unit">M · <span id="hud-alt-ft">0</span> ft</span></div>
+</div>
+</div>
+</div>
+<div class="hud-panel hud-bottom-right mono">
+<div class="bar-meter"><span class="lbl">THR</span><div class="bar-track"><div id="hud-thr-bar" class="bar-fill bar-thr"></div></div><span id="hud-thr-val" class="bar-val">0%</span></div>
+<div class="bar-meter"><span class="lbl">VSI</span><div class="bar-track vsi-track"><div class="vsi-mid"></div><div id="hud-vsi-bar" class="bar-fill bar-vsi"></div></div><span id="hud-vsi-val" class="bar-val">+0.0</span></div>
+<div class="agl-line"><span>AGL <strong id="hud-agl">0 m</strong></span><span id="hud-brake-badge" class="brake-tag hidden">BRAKE</span></div>
+</div>
+<div class="hud-controls-strip mono"><span><b>W/S</b> Pitch</span><span><b>A/D</b> Roll</span><span><b>Q/E</b> Yaw</span><span><b>Shift/Ctrl</b> Thr</span><span><b>Space</b> Brake</span><span><b>G</b> Gear</span><span><b>C</b> Cam</span><span><b>Esc</b> Pause</span></div>
+</div>
+<div id="screen-menu" class="overlay-backdrop">
+<div class="menu-card">
+<div class="brand-header">
+<div class="brand-kicker">TROPICAL AVIATION · ARCHIPELAGO SAR</div>
+<h1 class="brand-title">SKYBOUND</h1>
+<div class="brand-subtitle">ARCHIPELAGO RESCUE</div>
+<p class="brand-desc">Pilot an amphibious twin-prop across volcanic calderas, emerald atolls, and coastal reefs.</p>
+</div>
+<div class="menu-actions">
+<button id="btn-quick-launch" class="btn btn-primary" type="button"><span>START FLIGHT</span><small>Quick Launch · Rescue Mission</small></button>
+<div class="mode-grid">
+<button class="btn btn-mode" data-mode="free" type="button"><strong>Free Flight</strong><span>Explore all 6 islands</span></button>
+<button class="btn btn-mode" data-mode="rescue" type="button"><strong>Rescue Mission</strong><span>5-leg volcano &amp; cove SAR</span></button>
+<button class="btn btn-mode" data-mode="landing" type="button"><strong>Landing Challenge</strong><span>Short final on Runway 36</span></button>
+<button class="btn btn-mode" data-mode="rings" type="button"><strong>Ring Flight</strong><span>8-gate archipelago course</span></button>
+</div>
+<div class="menu-footer-btns">
+<button id="btn-open-settings" class="btn btn-ghost" type="button">Settings</button>
+<button id="btn-open-controls" class="btn btn-ghost" type="button">Controls</button>
+<button id="btn-open-credits" class="btn btn-ghost" type="button">Credits</button>
+</div>
+</div>
+</div>
+</div>
+<div id="screen-pause" class="overlay-backdrop hidden">
+<div class="modal-card">
+<div class="modal-kicker">FLIGHT PAUSED</div><h2>Cockpit Standby</h2>
+<div class="modal-stack">
+<button id="btn-resume" class="btn btn-primary" type="button">Resume Flight</button>
+<button id="btn-restart" class="btn btn-secondary" type="button">Restart Mission</button>
+<button id="btn-pause-settings" class="btn btn-ghost" type="button">Settings</button>
+<button id="btn-pause-menu" class="btn btn-ghost" type="button">Return to Main Menu</button>
+</div>
+</div>
+</div>
+<div id="screen-results" class="overlay-backdrop hidden">
+<div class="modal-card results-card">
+<div id="res-kicker" class="modal-kicker">MISSION DEBRIEF</div>
+<h2 id="res-title">Mission Completed</h2>
+<p id="res-subtitle" class="res-subtitle"></p>
+<div class="results-grid mono">
+<div class="res-stat"><span>FLIGHT TIME</span><strong id="res-time">00:00</strong></div>
+<div class="res-stat"><span>MAX ALTITUDE</span><strong id="res-alt">0 m</strong></div>
+<div class="res-stat"><span>AVG SPEED</span><strong id="res-spd">0 kt</strong></div>
+<div class="res-stat"><span>CHECKPOINTS</span><strong id="res-cp">0/0</strong></div>
+<div id="res-landing-row" class="res-stat hidden"><span>LANDING</span><strong id="res-landing">-</strong></div>
+<div class="res-stat res-score-box"><span>FINAL SCORE</span><strong id="res-score">0</strong></div>
+</div>
+<div class="modal-row-btns">
+<button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+<button id="btn-results-menu" class="btn btn-ghost" type="button">Main Menu</button>
+</div>
+</div>
+</div>
+<div id="modal-settings" class="overlay-backdrop hidden">
+<div class="modal-card">
+<div class="modal-kicker">AVIONICS &amp; SYSTEM</div><h2>Settings</h2>
+<div class="settings-list">
+<label class="setting-row"><span>Graphics Quality</span><select id="set-quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+<label class="setting-row"><span>Audio Volume <small id="set-volume-val" class="mono">75%</small></span><input id="set-volume" type="range" min="0" max="100" step="5" value="75"/></label>
+<div class="setting-row"><span>Audio Mute</span><button id="set-mute-btn" class="btn btn-pill" type="button">Sound On</button></div>
+<label class="setting-row"><span>Mouse Flight Control</span><input id="set-mouse" type="checkbox"/></label>
+<label class="setting-row"><span>Mouse Sensitivity <small id="set-sens-val" class="mono">1.0x</small></span><input id="set-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0"/></label>
+<label class="setting-row"><span>Default Camera</span><select id="set-camera"><option value="chase">Chase View</option><option value="cockpit">Cockpit View</option></select></label>
+</div>
+<div class="modal-row-btns"><button id="btn-close-settings" class="btn btn-primary" type="button">Done</button></div>
+</div>
+</div>
+<div id="modal-controls" class="overlay-backdrop hidden">
+<div class="modal-card">
+<div class="modal-kicker">FLIGHT DECK REFERENCE</div><h2>Flight Controls</h2>
+<div class="controls-table mono">
+<div><span>W / S or ↑ / ↓</span><strong>Pitch Nose Down / Up</strong></div>
+<div><span>A / D or ← / →</span><strong>Bank / Roll Left &amp; Right</strong></div>
+<div><span>Q / E</span><strong>Rudder Yaw Left / Right</strong></div>
+<div><span>Shift / Ctrl</span><strong>Throttle Up / Down</strong></div>
+<div><span>Space</span><strong>Airbrake / Wheel Brake</strong></div>
+<div><span>G</span><strong>Toggle Landing Gear</strong></div>
+<div><span>C</span><strong>Toggle Chase / Cockpit</strong></div>
+<div><span>M / R / Esc</span><strong>Mute / Restart / Pause</strong></div>
+</div>
+<p class="controls-tip">Tip: Enable Mouse Flight Control in Settings to steer pitch &amp; roll smoothly with the cursor.</p>
+<div class="modal-row-btns"><button id="btn-close-controls" class="btn btn-primary" type="button">Close</button></div>
+</div>
+</div>
+<div id="modal-credits" class="overlay-backdrop hidden">
+<div class="modal-card">
+<div class="modal-kicker">ABOUT THIS BUILD</div><h2>Credits</h2>
+<div class="credits-body">
+<p><strong>SKYBOUND: ARCHIPELAGO RESCUE</strong></p>
+<p>100% offline procedural 3D flight simulation built with Three.js (MIT License), custom aerodynamic flight physics, Web Audio synthesis, and SVG aviation instrumentation.</p>
+<p class="mono credits-meta">Islands: Pulau Pelangi · Mount Api · Emerald Atoll · Coral Cove · Twin Peaks · Palm Cay</p>
+</div>
+<div class="modal-row-btns"><button id="btn-close-credits" class="btn btn-primary" type="button">Close</button></div>
+</div>
+</div>
+<div id="screen-webgl-error" class="overlay-backdrop hidden">
+<div class="modal-card">
+<div class="modal-kicker">GRAPHICS INITIALIZATION FAILED</div><h2>WebGL Unavailable</h2>
+<p id="webgl-error-msg" class="res-subtitle">This flight simulator requires WebGL to render the 3D archipelago. Please enable hardware acceleration or use a WebGL-capable browser.</p>
+</div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
